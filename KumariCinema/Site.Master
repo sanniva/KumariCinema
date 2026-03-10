@@ -1,0 +1,625 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.master.cs" Inherits="KumariCinema.Site" %>
+
+<!DOCTYPE html>
+<html lang="en">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><asp:ContentPlaceHolder ID="TitleContent" runat="server">KUMARI CINEMA</asp:ContentPlaceHolder></title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    
+    <style>
+        /* 🎬 KUMARI CINEMA - ULTRA CLASSY MINIMAL THEME 🎬 */
+        :root {
+            --background: #0A0A0F;
+            --surface: #14141C;
+            --surface-light: #1E1E2A;
+            --gold: #D4AF37;
+            --gold-soft: #C5A028;
+            --purple: #6B4F8F;
+            --purple-soft: #8A6EAA;
+            --text: #F0F0F0;
+            --text-dim: #A0A0B0;
+            --border: rgba(212, 175, 55, 0.15);
+            --border-light: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--background);
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            width: 100%;
+        }
+
+        /* 🎬 Navigation - FIXED to override Bootstrap */
+        .custom-navbar {
+            background: var(--surface) !important;
+            border-bottom: 1px solid var(--border) !important;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            width: 100%;
+            height: 64px;
+            display: flex !important;
+            align-items: center !important;
+            flex-direction: row !important;
+            padding: 0 !important;
+        }
+
+        .custom-navbar .container {
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            height: 100%;
+            flex-direction: row !important;
+        }
+
+        .custom-navbar .navbar-brand {
+            color: var(--gold) !important;
+            font-weight: 500;
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .custom-navbar .navbar-brand i {
+            color: var(--gold);
+            font-size: 1.4rem;
+        }
+
+        .custom-navbar .navbar-brand span {
+            color: var(--text);
+            font-weight: 300;
+        }
+
+        .custom-navbar .navbar-nav {
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.25rem;
+            height: 100%;
+            flex-direction: row !important;
+            margin: 0 !important;
+        }
+
+        .custom-navbar .nav-link {
+            color: var(--text-dim) !important;
+            padding: 0 1rem !important;
+            text-decoration: none;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 100%;
+            transition: all 0.2s ease;
+            letter-spacing: 0.3px;
+            background: transparent !important;
+        }
+
+        .custom-navbar .nav-link:hover {
+            color: var(--gold) !important;
+            background: rgba(212, 175, 55, 0.05) !important;
+        }
+
+        .custom-navbar .nav-link i {
+            color: var(--gold);
+            font-size: 0.85rem;
+        }
+
+        /* Dropdown - FIXED */
+        .custom-navbar .dropdown {
+            position: relative;
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        .custom-navbar .dropdown-toggle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .custom-navbar .dropdown-toggle::after {
+            content: '';
+            display: inline-block;
+            margin-left: 4px;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 4px solid var(--text-dim);
+            transition: transform 0.2s ease;
+            border-bottom: none !important;
+        }
+
+        .custom-navbar .dropdown:hover .dropdown-toggle::after {
+            border-top-color: var(--gold);
+            transform: rotate(180deg);
+        }
+
+        .custom-navbar .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            background: var(--surface) !important;
+            border: 1px solid var(--border) !important;
+            border-radius: 6px;
+            padding: 0.4rem 0;
+            min-width: 200px;
+            display: none;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            margin: 0 !important;
+        }
+
+        .custom-navbar .dropdown:hover .dropdown-menu {
+            display: block;
+        }
+
+        .custom-navbar .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.6rem 1.2rem;
+            font-size: 0.8rem;
+            color: var(--text-dim) !important;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            letter-spacing: 0.3px;
+            background: transparent !important;
+        }
+
+        .custom-navbar .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .custom-navbar .dropdown-item i {
+            color: var(--gold);
+            width: 16px;
+            font-size: 0.8rem;
+        }
+
+        .custom-navbar .dropdown-item:hover {
+            background: var(--surface-light) !important;
+            color: var(--gold) !important;
+            padding-left: 1.5rem;
+        }
+
+        /* Main Content */
+        main.container {
+            flex: 1;
+            padding: 2rem;
+            width: 100%;
+        }
+
+        /* 🎬 Page Header */
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 400;
+            margin: 0 0 0.25rem 0;
+            color: var(--text);
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+
+        .page-title .gold {
+            color: var(--gold);
+            font-weight: 500;
+        }
+
+        .page-subtitle {
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            font-weight: 300;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        /* 🎬 Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 1.25rem;
+            transition: transform 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border);
+        }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.75rem;
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .stat-icon i {
+            font-size: 1rem;
+            color: var(--gold);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 400;
+            margin: 0.25rem 0;
+            color: var(--text);
+        }
+
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        /* 🎬 Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header h4 {
+            margin: 0;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card-header h4 i {
+            color: var(--gold);
+            font-size: 0.8rem;
+        }
+
+        .card-body {
+            padding: 0;
+        }
+
+        /* 🎬 Table */
+        .table-container {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.75rem 1.25rem;
+            font-size: 0.65rem;
+            font-weight: 500;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        td {
+            padding: 0.75rem 1.25rem;
+            font-size: 0.75rem;
+            color: var(--text);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        /* 🏷️ Badges */
+        .badge {
+            padding: 0.15rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 500;
+            display: inline-block;
+            border: 1px solid transparent;
+        }
+
+        .badge-paid {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .badge-pending {
+            border-color: var(--purple);
+            color: var(--purple-soft);
+        }
+
+        /* 🎬 Buttons */
+        .btn-select {
+            padding: 0.15rem 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.65rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-select:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .btn-outline {
+            padding: 0.3rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.7rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .ticket-footer {
+            padding: 0.75rem 1.25rem;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        /* 🎬 Footer */
+        .footer {
+            margin-top: 3rem;
+            padding: 1.5rem 0;
+            border-top: 1px solid var(--border-light);
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.7rem;
+            background: var(--surface);
+        }
+
+        .footer .gold {
+            color: var(--gold);
+            font-weight: 500;
+        }
+
+        .footer i {
+            color: var(--gold);
+            font-size: 0.7rem;
+            margin: 0 0.3rem;
+        }
+
+        /* Utility Classes */
+        .text-gold {
+            color: var(--gold) !important;
+        }
+
+        .text-dim {
+            color: var(--text-dim) !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .custom-navbar {
+                height: auto;
+                min-height: 64px;
+            }
+
+            .custom-navbar .container {
+                flex-direction: column !important;
+                gap: 0.5rem;
+                padding: 0.75rem 1rem;
+            }
+
+            .custom-navbar .navbar-nav {
+                flex-wrap: wrap;
+                justify-content: center;
+                width: 100%;
+                gap: 0.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .container {
+                padding: 0 1rem;
+            }
+
+            main.container {
+                padding: 1rem;
+            }
+        }
+    </style>
+    
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server">
+    </asp:ContentPlaceHolder>
+</head>
+<body>
+    <form id="form1" runat="server">
+        <!-- Changed from class="navbar" to class="custom-navbar" to avoid Bootstrap conflict -->
+        <nav class="custom-navbar">
+            <div class="container">
+                <a href="~/Default.aspx" class="navbar-brand" runat="server">
+                    <i class="fas fa-film"></i>
+                    KUMARI<span>CINEMA</span>
+                </a>
+                
+                <div class="navbar-nav">
+                    <a href="~/Default.aspx" class="nav-link" runat="server">
+                        <i class="fas fa-home"></i> Dashboard
+                    </a>
+                    
+                    <div class="dropdown">
+                        <a href="#" class="nav-link dropdown-toggle">
+                            <i class="fas fa-ticket-alt"></i> Bookings
+                        </a>
+                        <div class="dropdown-menu">
+                            <a href="~/BasicForms/User.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-user"></i> Users
+                            </a>
+                            <a href="~/BasicForms/Theater.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-building"></i> Theaters
+                            </a>
+                            <a href="~/BasicForms/Hall.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-door-open"></i> Halls
+                            </a>
+                            <a href="~/BasicForms/Movie.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-film"></i> Movies
+                            </a>
+                            <a href="~/BasicForms/Showtime.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-clock"></i> Showtimes
+                            </a>
+                            <a href="~/BasicForms/Ticket.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-ticket-alt"></i> Tickets
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="dropdown">
+                        <a href="#" class="nav-link dropdown-toggle">
+                            <i class="fas fa-chart-line"></i> Analytics
+                        </a>
+                        <div class="dropdown-menu">
+                            <a href="~/ComplexForms/UserTicket.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-history"></i> Ticket History
+                            </a>
+                            <a href="~/ComplexForms/TheaterMovieShowtimes.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-film"></i> Now Showing
+                            </a>
+                            <a href="~/ComplexForms/MovieOccupancy.aspx" class="dropdown-item" runat="server">
+                                <i class="fas fa-percent"></i> Occupancy
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <asp:ContentPlaceHolder ID="MainContent" runat="server">
+            </asp:ContentPlaceHolder>
+        </main>
+
+        <footer class="footer">
+            <div class="container">
+                <p>
+                    <i class="fas fa-film"></i>
+                    <span class="gold"> KUMARI CINEMA </span>
+                    <i class="fas fa-film"></i>
+                </p>
+            </div>
+        </footer>
+    </form>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script type="text/javascript">
+        $(document).ready(function () {
+            var currentUrl = window.location.pathname.toLowerCase();
+
+            $('.nav-link, .dropdown-item').each(function () {
+                var linkUrl = $(this).attr('href');
+                if (linkUrl && linkUrl !== '#' && currentUrl.indexOf(linkUrl.toLowerCase()) !== -1) {
+                    $(this).addClass('active');
+                }
+            });
+        });
+    </script>
+    
+    <asp:ContentPlaceHolder ID="Scripts" runat="server">
+    </asp:ContentPlaceHolder>
+</body>
+</html>
