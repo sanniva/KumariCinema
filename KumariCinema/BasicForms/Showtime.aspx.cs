@@ -16,6 +16,18 @@ namespace KumariCinema.BasicForms
                 LoadMovies();
                 LoadTheaters();
                 LoadShowtimes();
+
+                // Check for success message from session
+                if (Session["SuccessMessage"] != null)
+                {
+                    ShowSuccess(Session["SuccessMessage"].ToString());
+                    Session.Remove("SuccessMessage");
+                }
+                else if (Session["ErrorMessage"] != null)
+                {
+                    ShowError(Session["ErrorMessage"].ToString());
+                    Session.Remove("ErrorMessage");
+                }
             }
         }
 
@@ -110,14 +122,11 @@ namespace KumariCinema.BasicForms
         {
             try
             {
-                // REMOVED IS_PUBLIC_HOLIDAY and IS_RELEASE_WEEK columns
                 string query = @"
                     SELECT 
                         s.SHOW_ID,
-                        TO_CHAR(s.SHOW_DATE, 'YYYY-MM-DD') AS SHOW_DATE,
-                        TO_CHAR(s.SHOW_DATE, 'MMM dd, yyyy') AS SHOW_DATE_DISPLAY,
-                        TO_CHAR(s.SHOW_TIME, 'HH24:MI') AS SHOW_TIME,
-                        TO_CHAR(s.SHOW_TIME, 'hh:mm tt') AS SHOW_TIME_DISPLAY,
+                        s.SHOW_DATE,
+                        s.SHOW_TIME,
                         s.BASE_PRICE,
                         s.AVAILABLE_SEATS,
                         s.SHOW_STATUS,
@@ -160,51 +169,67 @@ namespace KumariCinema.BasicForms
             // Validation
             if (string.IsNullOrEmpty(ddlMovie.SelectedValue))
             {
-                ShowError("Please select a movie");
+                Session["ErrorMessage"] = "Please select a movie";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (string.IsNullOrEmpty(ddlTheater.SelectedValue))
             {
-                ShowError("Please select a theater");
+                Session["ErrorMessage"] = "Please select a theater";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (string.IsNullOrEmpty(ddlHall.SelectedValue))
             {
-                ShowError("Please select a hall");
+                Session["ErrorMessage"] = "Please select a hall";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (string.IsNullOrEmpty(txtShowDate.Text))
             {
-                ShowError("Please select a show date");
+                Session["ErrorMessage"] = "Please select a show date";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (string.IsNullOrEmpty(txtShowTime.Text))
             {
-                ShowError("Please select a show time");
+                Session["ErrorMessage"] = "Please select a show time";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (string.IsNullOrEmpty(txtPrice.Text))
             {
-                ShowError("Please enter ticket price");
+                Session["ErrorMessage"] = "Please enter ticket price";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             decimal price;
             if (!decimal.TryParse(txtPrice.Text, out price) || price <= 0)
             {
-                ShowError("Price must be a positive number");
+                Session["ErrorMessage"] = "Price must be a positive number";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             int seats;
             if (!int.TryParse(txtSeats.Text, out seats) || seats < 0)
             {
-                ShowError("Seats must be a positive number");
+                Session["ErrorMessage"] = "Seats must be a positive number";
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
@@ -222,7 +247,9 @@ namespace KumariCinema.BasicForms
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
@@ -251,7 +278,9 @@ namespace KumariCinema.BasicForms
 
                 if (existingCount > 0)
                 {
-                    ShowError("A showtime already exists for this hall at the selected date and time");
+                    Session["ErrorMessage"] = "A showtime already exists for this hall at the selected date and time";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
@@ -261,15 +290,16 @@ namespace KumariCinema.BasicForms
                 // Parse show time
                 string showDateTime = txtShowDate.Text + " " + txtShowTime.Text;
 
-                // REMOVED IS_PUBLIC_HOLIDAY and IS_RELEASE_WEEK from INSERT
+                // Insert into SHOW_TIME
                 string showQuery = @"
                     INSERT INTO SHOW_TIME (
                         SHOW_ID, SHOW_DATE, SHOW_TIME, BASE_PRICE, 
+                        IS_PUBLIC_HOLIDAY, IS_RELEASE_WEEK,
                         AVAILABLE_SEATS, SHOW_STATUS
                     ) VALUES (
                         :showId, TO_DATE(:showDate, 'YYYY-MM-DD'), 
                         TO_TIMESTAMP(:showDateTime, 'YYYY-MM-DD HH24:MI'), 
-                        :price, :availableSeats, :status
+                        :price, 'N', 'N', :availableSeats, :status
                     )";
 
                 OracleParameter[] showParams = new OracleParameter[]
@@ -306,12 +336,9 @@ namespace KumariCinema.BasicForms
 
                     if (mappingRows > 0)
                     {
-                        ShowSuccess("Showtime added successfully!");
-                        LoadShowtimes();
-                        ClearForm();
-
-                        ScriptManager.RegisterStartupScript(this, GetType(), "closeModal",
-                            "document.getElementById('showtimeModal').style.display='none';", true);
+                        Session["SuccessMessage"] = "Showtime added successfully!";
+                        Response.Redirect(Request.RawUrl, false);
+                        Context.ApplicationInstance.CompleteRequest();
                     }
                     else
                     {
@@ -323,24 +350,33 @@ namespace KumariCinema.BasicForms
                         };
                         DatabaseHelper.ExecuteNonQuery(rollbackQuery, rollbackParams);
 
-                        ShowError("Failed to create showtime mapping");
+                        Session["ErrorMessage"] = "Failed to create showtime mapping";
+                        Response.Redirect(Request.RawUrl, false);
+                        Context.ApplicationInstance.CompleteRequest();
                     }
                 }
                 else
                 {
-                    ShowError("Failed to create showtime");
+                    Session["ErrorMessage"] = "Failed to create showtime";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                 }
             }
             catch (OracleException ex)
             {
                 if (ex.Number == 1)
-                    ShowError("A showtime with these details already exists");
+                    Session["ErrorMessage"] = "A showtime with these details already exists";
                 else
-                    ShowError("Database error: " + ex.Message);
+                    Session["ErrorMessage"] = "Database error: " + ex.Message;
+
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
@@ -371,19 +407,23 @@ namespace KumariCinema.BasicForms
 
                 if (existingCount > 0)
                 {
-                    ShowError("A showtime already exists for this hall at the selected date and time");
+                    Session["ErrorMessage"] = "A showtime already exists for this hall at the selected date and time";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
                 // Parse show time
                 string showDateTime = txtShowDate.Text + " " + txtShowTime.Text;
 
-                // REMOVED IS_PUBLIC_HOLIDAY and IS_RELEASE_WEEK from UPDATE
+                // Update SHOW_TIME
                 string query = @"
                     UPDATE SHOW_TIME SET 
                         SHOW_DATE = TO_DATE(:showDate, 'YYYY-MM-DD'),
                         SHOW_TIME = TO_TIMESTAMP(:showDateTime, 'YYYY-MM-DD HH24:MI'),
                         BASE_PRICE = :price,
+                        IS_PUBLIC_HOLIDAY = 'N',
+                        IS_RELEASE_WEEK = 'N',
                         AVAILABLE_SEATS = :seats,
                         SHOW_STATUS = :status
                     WHERE SHOW_ID = :id";
@@ -422,33 +462,39 @@ namespace KumariCinema.BasicForms
 
                     if (mappingRows > 0)
                     {
-                        ShowSuccess("Showtime updated successfully!");
-                        LoadShowtimes();
-                        ClearForm();
-
-                        ScriptManager.RegisterStartupScript(this, GetType(), "closeModal",
-                            "document.getElementById('showtimeModal').style.display='none';", true);
+                        Session["SuccessMessage"] = "Showtime updated successfully!";
+                        Response.Redirect(Request.RawUrl, false);
+                        Context.ApplicationInstance.CompleteRequest();
                     }
                     else
                     {
-                        ShowError("Failed to update showtime mapping");
+                        Session["ErrorMessage"] = "Failed to update showtime mapping";
+                        Response.Redirect(Request.RawUrl, false);
+                        Context.ApplicationInstance.CompleteRequest();
                     }
                 }
                 else
                 {
-                    ShowError("Showtime not found");
+                    Session["ErrorMessage"] = "Showtime not found";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                 }
             }
             catch (OracleException ex)
             {
                 if (ex.Number == 1)
-                    ShowError("A showtime with these details already exists");
+                    Session["ErrorMessage"] = "A showtime with these details already exists";
                 else
-                    ShowError("Database error: " + ex.Message);
+                    Session["ErrorMessage"] = "Database error: " + ex.Message;
+
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
@@ -473,13 +519,13 @@ namespace KumariCinema.BasicForms
 
                 if (ticketCount > 0)
                 {
-                    ShowError("Cannot delete: This showtime has existing ticket bookings");
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeDeleteModal",
-                        "document.getElementById('deleteModal').style.display='none';", true);
+                    Session["ErrorMessage"] = "Cannot delete: This showtime has existing ticket bookings";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
-                // Delete from SHOW_TIME_MAPPING first (foreign key constraint)
+                // Delete from SHOW_TIME_MAPPING first
                 string deleteMappingQuery = "DELETE FROM SHOW_TIME_MAPPING WHERE SHOW_ID = :id";
                 OracleParameter[] deleteMappingParams = new OracleParameter[]
                 {
@@ -498,23 +544,26 @@ namespace KumariCinema.BasicForms
 
                 if (rows > 0)
                 {
-                    ShowSuccess("Showtime deleted successfully!");
-                    LoadShowtimes();
-
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeDeleteModal",
-                        "document.getElementById('deleteModal').style.display='none';", true);
+                    Session["SuccessMessage"] = "Showtime deleted successfully!";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                 }
             }
             catch (OracleException ex)
             {
                 if (ex.Number == 2292)
-                    ShowError("Cannot delete: This showtime has existing ticket bookings");
+                    Session["ErrorMessage"] = "Cannot delete: This showtime has existing ticket bookings";
                 else
-                    ShowError("Database error: " + ex.Message);
+                    Session["ErrorMessage"] = "Database error: " + ex.Message;
+
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 

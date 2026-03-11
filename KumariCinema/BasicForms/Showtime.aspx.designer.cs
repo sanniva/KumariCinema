@@ -15,6 +15,24 @@ namespace KumariCinema.BasicForms
     {
 
         /// <summary>
+        /// ScriptManager1 control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.ScriptManager ScriptManager1;
+
+        /// <summary>
+        /// lblTotalShowtimes control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblTotalShowtimes;
+
+        /// <summary>
         /// pnlError control.
         /// </summary>
         /// <remarks>
@@ -51,15 +69,6 @@ namespace KumariCinema.BasicForms
         protected global::System.Web.UI.WebControls.Label lblSuccessMessage;
 
         /// <summary>
-        /// lblTotalShowtimes control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblTotalShowtimes;
-
-        /// <summary>
         /// rptShowtimes control.
         /// </summary>
         /// <remarks>
@@ -78,13 +87,13 @@ namespace KumariCinema.BasicForms
         protected global::System.Web.UI.WebControls.Panel pnlNoData;
 
         /// <summary>
-        /// pnlShowtimeForm control.
+        /// upModal control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlShowtimeForm;
+        protected global::System.Web.UI.UpdatePanel upModal;
 
         /// <summary>
         /// hfShowId control.
