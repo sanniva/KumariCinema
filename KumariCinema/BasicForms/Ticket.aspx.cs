@@ -11,31 +11,22 @@ namespace KumariCinema.BasicForms
     {
         protected void Page_Load(object sender, EventArgs e)
         {
+            LoadShowtimes();
+
             if (!IsPostBack)
             {
-                LoadUsers();
-                LoadShowtimes();
                 LoadTickets();
-            }
-        }
 
-        private void LoadUsers()
-        {
-            try
-            {
-                string query = "SELECT USER_ID, USERNAME FROM USERS ORDER BY USERNAME";
-                DataTable dt = DatabaseHelper.ExecuteQuery(query);
-
-                ddlUser.DataSource = dt;
-                ddlUser.DataTextField = "USERNAME";
-                ddlUser.DataValueField = "USER_ID";
-                ddlUser.DataBind();
-
-                ddlUser.Items.Insert(0, new ListItem("Select User", ""));
-            }
-            catch (Exception ex)
-            {
-                ShowError("Error loading users: " + ex.Message);
+                if (Session["SuccessMessage"] != null)
+                {
+                    ShowSuccess(Session["SuccessMessage"].ToString());
+                    Session.Remove("SuccessMessage");
+                }
+                else if (Session["ErrorMessage"] != null)
+                {
+                    ShowError(Session["ErrorMessage"].ToString());
+                    Session.Remove("ErrorMessage");
+                }
             }
         }
 
@@ -43,25 +34,28 @@ namespace KumariCinema.BasicForms
         {
             try
             {
-                string query = @"
-                    SELECT 
-                        s.SHOW_ID,
-                        m.TITLE || ' - ' || t.THEATER_NAME || ' - ' || TO_CHAR(s.SHOW_DATE, 'YYYY-MM-DD') || ' ' || TO_CHAR(s.SHOW_TIME, 'HH24:MI') AS SHOW_INFO
-                    FROM SHOW_TIME s
-                    JOIN SHOW_TIME_MAPPING stm ON s.SHOW_ID = stm.SHOW_ID
-                    JOIN MOVIE_INFO m ON stm.MOVIE_ID = m.MOVIE_ID
-                    JOIN THEATER_INFO t ON stm.THEATER_ID = t.THEATER_ID
-                    WHERE s.SHOW_STATUS = 'Scheduled'
-                    ORDER BY s.SHOW_DATE DESC, s.SHOW_TIME";
+                if (ddlShowtime.Items.Count <= 1)
+                {
+                    string query = @"
+                        SELECT 
+                            s.SHOW_ID,
+                            m.TITLE || ' — ' || t.THEATER_NAME || ' — ' || 
+                            TO_CHAR(s.SHOW_DATE, 'YYYY-MM-DD') || ' ' || 
+                            TO_CHAR(s.SHOW_TIME, 'HH24:MI') AS SHOW_INFO
+                        FROM SHOW_TIME s
+                        JOIN SHOW_TIME_MAPPING stm ON s.SHOW_ID = stm.SHOW_ID
+                        JOIN MOVIE_INFO m ON stm.MOVIE_ID = m.MOVIE_ID
+                        JOIN THEATER_INFO t ON stm.THEATER_ID = t.THEATER_ID
+                        WHERE s.SHOW_STATUS = 'Scheduled'
+                        ORDER BY s.SHOW_DATE DESC, s.SHOW_TIME";
 
-                DataTable dt = DatabaseHelper.ExecuteQuery(query);
-
-                ddlShowtime.DataSource = dt;
-                ddlShowtime.DataTextField = "SHOW_INFO";
-                ddlShowtime.DataValueField = "SHOW_ID";
-                ddlShowtime.DataBind();
-
-                ddlShowtime.Items.Insert(0, new ListItem("Select Showtime", ""));
+                    DataTable dt = DatabaseHelper.ExecuteQuery(query);
+                    ddlShowtime.DataSource = dt;
+                    ddlShowtime.DataTextField = "SHOW_INFO";
+                    ddlShowtime.DataValueField = "SHOW_ID";
+                    ddlShowtime.DataBind();
+                    ddlShowtime.Items.Insert(0, new ListItem("-- Select Showtime --", ""));
+                }
             }
             catch (Exception ex)
             {
@@ -75,33 +69,17 @@ namespace KumariCinema.BasicForms
             {
                 try
                 {
-                    string query = @"
-                        SELECT BASE_PRICE 
-                        FROM SHOW_TIME 
-                        WHERE SHOW_ID = :showId";
+                    object result = DatabaseHelper.ExecuteScalar(
+                        "SELECT BASE_PRICE FROM SHOW_TIME WHERE SHOW_ID = :showId",
+                        new OracleParameter[] { DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue)) });
 
-                    OracleParameter[] parameters = new OracleParameter[]
-                    {
-                        DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue))
-                    };
-
-                    object result = DatabaseHelper.ExecuteScalar(query, parameters);
                     if (result != null)
-                    {
                         txtFinalPrice.Text = result.ToString();
-                    }
                 }
                 catch (Exception ex)
                 {
                     ShowError("Error loading price: " + ex.Message);
                 }
-            }
-
-            // Keep modal open after postback
-            if (!string.IsNullOrEmpty(hfTicketId.Value))
-            {
-                ScriptManager.RegisterStartupScript(this, GetType(), "KeepModalOpen",
-                    "document.getElementById('ticketModal').style.display='flex'; setEditValues();", true);
             }
         }
 
@@ -161,217 +139,168 @@ namespace KumariCinema.BasicForms
             }
         }
 
+        // Resolve username to USER_ID — returns -1 if not found
+        private int ResolveUserId(string username)
+        {
+            object result = DatabaseHelper.ExecuteScalar(
+                "SELECT USER_ID FROM USERS WHERE LOWER(USERNAME) = LOWER(:username)",
+                new OracleParameter[] { DatabaseHelper.CreateParameter("username", username.Trim()) });
+
+            return result != null ? Convert.ToInt32(result) : -1;
+        }
+
         protected void btnSave_Click(object sender, EventArgs e)
         {
-            // Validation
-            if (string.IsNullOrEmpty(ddlUser.SelectedValue))
-            {
-                ShowError("Please select a user");
-                return;
-            }
+            string username = txtUsername.Text.Trim();
 
+            if (string.IsNullOrEmpty(username))
+            {
+                Session["ErrorMessage"] = "Please enter a username";
+                Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
+            }
             if (string.IsNullOrEmpty(ddlShowtime.SelectedValue))
             {
-                ShowError("Please select a showtime");
-                return;
+                Session["ErrorMessage"] = "Please select a showtime";
+                Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
             }
-
             if (string.IsNullOrEmpty(txtSeatNumber.Text))
             {
-                ShowError("Please enter seat number");
-                return;
+                Session["ErrorMessage"] = "Please enter a seat number";
+                Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
             }
-
             if (string.IsNullOrEmpty(txtFinalPrice.Text))
             {
-                ShowError("Please enter final price");
-                return;
+                Session["ErrorMessage"] = "Please enter the final price";
+                Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
             }
 
             decimal price;
             if (!decimal.TryParse(txtFinalPrice.Text, out price) || price <= 0)
             {
-                ShowError("Price must be a positive number");
-                return;
+                Session["ErrorMessage"] = "Price must be a positive number";
+                Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
             }
 
-            try
+            int userId = ResolveUserId(username);
+            if (userId == -1)
             {
-                string ticketId = hfTicketId.Value;
-                if (string.IsNullOrEmpty(ticketId))
-                {
-                    InsertTicket();
-                }
-                else
-                {
-                    UpdateTicket(Convert.ToInt32(ticketId));
-                }
+                Session["ErrorMessage"] = "Username \"" + username + "\" not found. Please check and try again.";
+                Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
             }
-            catch (Exception ex)
-            {
-                ShowError("Error: " + ex.Message);
-            }
+
+            string ticketId = hfTicketId.Value;
+            if (string.IsNullOrEmpty(ticketId))
+                InsertTicket(userId);
+            else
+                UpdateTicket(Convert.ToInt32(ticketId));
         }
 
-        private void InsertTicket()
+        private void InsertTicket(int userId)
         {
             try
             {
-                // Check if seat is already booked
-                string checkQuery = @"
+                int existing = Convert.ToInt32(DatabaseHelper.ExecuteScalar(@"
                     SELECT COUNT(*) 
                     FROM TICKET_INFO ti
                     JOIN TICKET_MAPPING tm ON ti.TICKET_ID = tm.TICKET_ID
                     WHERE tm.SHOW_ID = :showId 
                     AND ti.SEAT_NUMBER = :seatNumber
-                    AND ti.TICKET_STATUS != 'Cancelled'";
+                    AND ti.TICKET_STATUS != 'Cancelled'",
+                    new OracleParameter[]
+                    {
+                        DatabaseHelper.CreateParameter("showId",     Convert.ToInt32(ddlShowtime.SelectedValue)),
+                        DatabaseHelper.CreateParameter("seatNumber", txtSeatNumber.Text.Trim())
+                    }));
 
-                OracleParameter[] checkParams = new OracleParameter[]
+                if (existing > 0)
                 {
-                    DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue)),
-                    DatabaseHelper.CreateParameter("seatNumber", txtSeatNumber.Text.Trim())
-                };
-
-                object checkResult = DatabaseHelper.ExecuteScalar(checkQuery, checkParams);
-                int existingCount = Convert.ToInt32(checkResult);
-
-                if (existingCount > 0)
-                {
-                    ShowError("This seat is already booked for the selected show");
-                    return;
+                    Session["ErrorMessage"] = "Seat " + txtSeatNumber.Text.Trim() + " is already booked for this show";
+                    Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
                 }
 
-                // Get show details for mapping
-                string showQuery = @"
-                    SELECT MOVIE_ID, THEATER_ID, HALL_ID 
-                    FROM SHOW_TIME_MAPPING 
-                    WHERE SHOW_ID = :showId";
+                DataTable showDt = DatabaseHelper.ExecuteQuery(
+                    "SELECT MOVIE_ID, THEATER_ID, HALL_ID FROM SHOW_TIME_MAPPING WHERE SHOW_ID = :showId",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue)) });
 
-                OracleParameter[] showParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue))
-                };
-
-                DataTable showDt = DatabaseHelper.ExecuteQuery(showQuery, showParams);
                 if (showDt.Rows.Count == 0)
                 {
-                    ShowError("Showtime details not found");
-                    return;
+                    Session["ErrorMessage"] = "Showtime details not found";
+                    Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
                 }
 
                 int movieId = Convert.ToInt32(showDt.Rows[0]["MOVIE_ID"]);
                 int theaterId = Convert.ToInt32(showDt.Rows[0]["THEATER_ID"]);
                 int hallId = Convert.ToInt32(showDt.Rows[0]["HALL_ID"]);
-
-                // Get next ticket ID
-                int newTicketId = GetNextTicketId();
-
-                // Set reservation and expiry times
+                int newId = GetNextTicketId();
                 DateTime now = DateTime.Now;
-                DateTime expiry = now.AddMinutes(15);
 
-                // Insert into TICKET_INFO
-                string ticketQuery = @"
+                int ticketRows = DatabaseHelper.ExecuteNonQuery(@"
                     INSERT INTO TICKET_INFO (
-                        TICKET_ID, SEAT_NUMBER, TICKET_STATUS, 
-                        RESERVATION_TIME, EXPIRY_TIME, PAYMENT_STATUS, 
+                        TICKET_ID, SEAT_NUMBER, TICKET_STATUS,
+                        RESERVATION_TIME, EXPIRY_TIME, PAYMENT_STATUS,
                         FINAL_PRICE, PAYMENT_METHOD, BOOKING_CHANNEL
                     ) VALUES (
                         :ticketId, :seatNumber, :ticketStatus,
                         :reservationTime, :expiryTime, :paymentStatus,
                         :finalPrice, :paymentMethod, :bookingChannel
-                    )";
-
-                OracleParameter[] ticketParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("ticketId", newTicketId),
-                    DatabaseHelper.CreateParameter("seatNumber", txtSeatNumber.Text.Trim()),
-                    DatabaseHelper.CreateParameter("ticketStatus", ddlTicketStatus.SelectedValue),
-                    DatabaseHelper.CreateParameter("reservationTime", now),
-                    DatabaseHelper.CreateParameter("expiryTime", expiry),
-                    DatabaseHelper.CreateParameter("paymentStatus", ddlPaymentStatus.SelectedValue),
-                    DatabaseHelper.CreateParameter("finalPrice", Convert.ToDecimal(txtFinalPrice.Text)),
-                    DatabaseHelper.CreateParameter("paymentMethod", string.IsNullOrEmpty(ddlPaymentMethod.SelectedValue) ? (object)DBNull.Value : ddlPaymentMethod.SelectedValue),
-                    DatabaseHelper.CreateParameter("bookingChannel", ddlChannel.SelectedValue)
-                };
-
-                int ticketRows = DatabaseHelper.ExecuteNonQuery(ticketQuery, ticketParams);
+                    )",
+                    new OracleParameter[]
+                    {
+                        DatabaseHelper.CreateParameter("ticketId",        newId),
+                        DatabaseHelper.CreateParameter("seatNumber",      txtSeatNumber.Text.Trim()),
+                        DatabaseHelper.CreateParameter("ticketStatus",    ddlTicketStatus.SelectedValue),
+                        DatabaseHelper.CreateParameter("reservationTime", now),
+                        DatabaseHelper.CreateParameter("expiryTime",      now.AddMinutes(15)),
+                        DatabaseHelper.CreateParameter("paymentStatus",   ddlPaymentStatus.SelectedValue),
+                        DatabaseHelper.CreateParameter("finalPrice",      Convert.ToDecimal(txtFinalPrice.Text)),
+                        DatabaseHelper.CreateParameter("paymentMethod",   string.IsNullOrEmpty(ddlPaymentMethod.SelectedValue) ? (object)DBNull.Value : ddlPaymentMethod.SelectedValue),
+                        DatabaseHelper.CreateParameter("bookingChannel",  ddlChannel.SelectedValue)
+                    });
 
                 if (ticketRows > 0)
                 {
-                    // Insert into TICKET_MAPPING
-                    string mappingQuery = @"
-                        INSERT INTO TICKET_MAPPING (
-                            TICKET_ID, USER_ID, MOVIE_ID, THEATER_ID, HALL_ID, SHOW_ID
-                        ) VALUES (
-                            :ticketId, :userId, :movieId, :theaterId, :hallId, :showId
-                        )";
-
-                    OracleParameter[] mappingParams = new OracleParameter[]
-                    {
-                        DatabaseHelper.CreateParameter("ticketId", newTicketId),
-                        DatabaseHelper.CreateParameter("userId", Convert.ToInt32(ddlUser.SelectedValue)),
-                        DatabaseHelper.CreateParameter("movieId", movieId),
-                        DatabaseHelper.CreateParameter("theaterId", theaterId),
-                        DatabaseHelper.CreateParameter("hallId", hallId),
-                        DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue))
-                    };
-
-                    int mappingRows = DatabaseHelper.ExecuteNonQuery(mappingQuery, mappingParams);
+                    int mappingRows = DatabaseHelper.ExecuteNonQuery(@"
+                        INSERT INTO TICKET_MAPPING (TICKET_ID, USER_ID, MOVIE_ID, THEATER_ID, HALL_ID, SHOW_ID)
+                        VALUES (:ticketId, :userId, :movieId, :theaterId, :hallId, :showId)",
+                        new OracleParameter[]
+                        {
+                            DatabaseHelper.CreateParameter("ticketId",  newId),
+                            DatabaseHelper.CreateParameter("userId",    userId),
+                            DatabaseHelper.CreateParameter("movieId",   movieId),
+                            DatabaseHelper.CreateParameter("theaterId", theaterId),
+                            DatabaseHelper.CreateParameter("hallId",    hallId),
+                            DatabaseHelper.CreateParameter("showId",    Convert.ToInt32(ddlShowtime.SelectedValue))
+                        });
 
                     if (mappingRows > 0)
                     {
-                        // Update available seats if payment is paid
                         if (ddlPaymentStatus.SelectedValue == "Paid")
-                        {
-                            string updateSeatsQuery = @"
-                                UPDATE SHOW_TIME 
-                                SET AVAILABLE_SEATS = AVAILABLE_SEATS - 1
-                                WHERE SHOW_ID = :showId AND AVAILABLE_SEATS > 0";
+                            DatabaseHelper.ExecuteNonQuery(
+                                "UPDATE SHOW_TIME SET AVAILABLE_SEATS = AVAILABLE_SEATS - 1 WHERE SHOW_ID = :showId AND AVAILABLE_SEATS > 0",
+                                new OracleParameter[] { DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue)) });
 
-                            OracleParameter[] updateParams = new OracleParameter[]
-                            {
-                                DatabaseHelper.CreateParameter("showId", Convert.ToInt32(ddlShowtime.SelectedValue))
-                            };
-
-                            DatabaseHelper.ExecuteNonQuery(updateSeatsQuery, updateParams);
-                        }
-
-                        ShowSuccess("Ticket booked successfully!");
-                        LoadTickets();
-                        ClearForm();
-
-                        ScriptManager.RegisterStartupScript(this, GetType(), "closeModal",
-                            "document.getElementById('ticketModal').style.display='none';", true);
+                        Session["SuccessMessage"] = "Ticket booked successfully!";
                     }
                     else
                     {
-                        // Rollback
-                        string rollbackQuery = "DELETE FROM TICKET_INFO WHERE TICKET_ID = :ticketId";
-                        OracleParameter[] rollbackParams = new OracleParameter[]
-                        {
-                            DatabaseHelper.CreateParameter("ticketId", newTicketId)
-                        };
-                        DatabaseHelper.ExecuteNonQuery(rollbackQuery, rollbackParams);
-
-                        ShowError("Failed to create ticket mapping");
+                        DatabaseHelper.ExecuteNonQuery("DELETE FROM TICKET_INFO WHERE TICKET_ID = :id",
+                            new OracleParameter[] { DatabaseHelper.CreateParameter("id", newId) });
+                        Session["ErrorMessage"] = "Failed to create ticket mapping";
                     }
                 }
                 else
                 {
-                    ShowError("Failed to create ticket");
+                    Session["ErrorMessage"] = "Failed to create ticket";
                 }
-            }
-            catch (OracleException ex)
-            {
-                if (ex.Number == 1)
-                    ShowError("A ticket with these details already exists");
-                else
-                    ShowError("Database error: " + ex.Message);
+
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
@@ -379,93 +308,79 @@ namespace KumariCinema.BasicForms
         {
             try
             {
-                // Get current ticket info
-                string oldPaymentQuery = "SELECT PAYMENT_STATUS, SHOW_ID FROM TICKET_INFO WHERE TICKET_ID = :ticketId";
-                OracleParameter[] oldParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("ticketId", ticketId)
-                };
-                DataTable oldDt = DatabaseHelper.ExecuteQuery(oldPaymentQuery, oldParams);
+                DataTable oldDt = DatabaseHelper.ExecuteQuery(@"
+                    SELECT ti.PAYMENT_STATUS, tm.SHOW_ID 
+                    FROM TICKET_INFO ti
+                    JOIN TICKET_MAPPING tm ON ti.TICKET_ID = tm.TICKET_ID
+                    WHERE ti.TICKET_ID = :ticketId",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("ticketId", ticketId) });
 
-                string oldPaymentStatus = oldDt.Rows[0]["PAYMENT_STATUS"].ToString();
+                string oldPayment = oldDt.Rows[0]["PAYMENT_STATUS"].ToString();
                 int showId = Convert.ToInt32(oldDt.Rows[0]["SHOW_ID"]);
 
-                // Update TICKET_INFO
-                string ticketQuery = @"
-                    UPDATE TICKET_INFO SET 
-                        SEAT_NUMBER = :seatNumber,
-                        TICKET_STATUS = :ticketStatus,
-                        PAYMENT_STATUS = :paymentStatus,
-                        FINAL_PRICE = :finalPrice,
-                        PAYMENT_METHOD = :paymentMethod,
-                        BOOKING_CHANNEL = :bookingChannel
-                    WHERE TICKET_ID = :ticketId";
-
-                OracleParameter[] ticketParams = new OracleParameter[]
+                // Resolve new username to user ID
+                int newUserId = ResolveUserId(txtUsername.Text.Trim());
+                if (newUserId == -1)
                 {
-                    DatabaseHelper.CreateParameter("seatNumber", txtSeatNumber.Text.Trim()),
-                    DatabaseHelper.CreateParameter("ticketStatus", ddlTicketStatus.SelectedValue),
-                    DatabaseHelper.CreateParameter("paymentStatus", ddlPaymentStatus.SelectedValue),
-                    DatabaseHelper.CreateParameter("finalPrice", Convert.ToDecimal(txtFinalPrice.Text)),
-                    DatabaseHelper.CreateParameter("paymentMethod", string.IsNullOrEmpty(ddlPaymentMethod.SelectedValue) ? (object)DBNull.Value : ddlPaymentMethod.SelectedValue),
-                    DatabaseHelper.CreateParameter("bookingChannel", ddlChannel.SelectedValue),
-                    DatabaseHelper.CreateParameter("ticketId", ticketId)
-                };
+                    Session["ErrorMessage"] = "Username \"" + txtUsername.Text.Trim() + "\" not found.";
+                    Response.Redirect(Request.RawUrl, false); Context.ApplicationInstance.CompleteRequest(); return;
+                }
 
-                int rows = DatabaseHelper.ExecuteNonQuery(ticketQuery, ticketParams);
+                // Update user in TICKET_MAPPING
+                DatabaseHelper.ExecuteNonQuery(
+                    "UPDATE TICKET_MAPPING SET USER_ID = :userId WHERE TICKET_ID = :ticketId",
+                    new OracleParameter[]
+                    {
+                        DatabaseHelper.CreateParameter("userId",   newUserId),
+                        DatabaseHelper.CreateParameter("ticketId", ticketId)
+                    });
+
+                int rows = DatabaseHelper.ExecuteNonQuery(@"
+                    UPDATE TICKET_INFO SET
+                        SEAT_NUMBER     = :seatNumber,
+                        TICKET_STATUS   = :ticketStatus,
+                        PAYMENT_STATUS  = :paymentStatus,
+                        FINAL_PRICE     = :finalPrice,
+                        PAYMENT_METHOD  = :paymentMethod,
+                        BOOKING_CHANNEL = :bookingChannel
+                    WHERE TICKET_ID = :ticketId",
+                    new OracleParameter[]
+                    {
+                        DatabaseHelper.CreateParameter("seatNumber",     txtSeatNumber.Text.Trim()),
+                        DatabaseHelper.CreateParameter("ticketStatus",   ddlTicketStatus.SelectedValue),
+                        DatabaseHelper.CreateParameter("paymentStatus",  ddlPaymentStatus.SelectedValue),
+                        DatabaseHelper.CreateParameter("finalPrice",     Convert.ToDecimal(txtFinalPrice.Text)),
+                        DatabaseHelper.CreateParameter("paymentMethod",  string.IsNullOrEmpty(ddlPaymentMethod.SelectedValue) ? (object)DBNull.Value : ddlPaymentMethod.SelectedValue),
+                        DatabaseHelper.CreateParameter("bookingChannel", ddlChannel.SelectedValue),
+                        DatabaseHelper.CreateParameter("ticketId",       ticketId)
+                    });
 
                 if (rows > 0)
                 {
-                    // Update available seats if payment status changed
-                    if (oldPaymentStatus != "Paid" && ddlPaymentStatus.SelectedValue == "Paid")
-                    {
-                        string updateSeatsQuery = @"
-                            UPDATE SHOW_TIME 
-                            SET AVAILABLE_SEATS = AVAILABLE_SEATS - 1
-                            WHERE SHOW_ID = :showId AND AVAILABLE_SEATS > 0";
+                    if (oldPayment != "Paid" && ddlPaymentStatus.SelectedValue == "Paid")
+                        DatabaseHelper.ExecuteNonQuery(
+                            "UPDATE SHOW_TIME SET AVAILABLE_SEATS = AVAILABLE_SEATS - 1 WHERE SHOW_ID = :showId AND AVAILABLE_SEATS > 0",
+                            new OracleParameter[] { DatabaseHelper.CreateParameter("showId", showId) });
+                    else if (oldPayment == "Paid" && ddlPaymentStatus.SelectedValue != "Paid")
+                        DatabaseHelper.ExecuteNonQuery(
+                            "UPDATE SHOW_TIME SET AVAILABLE_SEATS = AVAILABLE_SEATS + 1 WHERE SHOW_ID = :showId",
+                            new OracleParameter[] { DatabaseHelper.CreateParameter("showId", showId) });
 
-                        OracleParameter[] updateParams = new OracleParameter[]
-                        {
-                            DatabaseHelper.CreateParameter("showId", showId)
-                        };
-                        DatabaseHelper.ExecuteNonQuery(updateSeatsQuery, updateParams);
-                    }
-                    else if (oldPaymentStatus == "Paid" && ddlPaymentStatus.SelectedValue != "Paid")
-                    {
-                        string updateSeatsQuery = @"
-                            UPDATE SHOW_TIME 
-                            SET AVAILABLE_SEATS = AVAILABLE_SEATS + 1
-                            WHERE SHOW_ID = :showId";
-
-                        OracleParameter[] updateParams = new OracleParameter[]
-                        {
-                            DatabaseHelper.CreateParameter("showId", showId)
-                        };
-                        DatabaseHelper.ExecuteNonQuery(updateSeatsQuery, updateParams);
-                    }
-
-                    ShowSuccess("Ticket updated successfully!");
-                    LoadTickets();
-                    ClearForm();
-
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeModal",
-                        "document.getElementById('ticketModal').style.display='none';", true);
+                    Session["SuccessMessage"] = "Ticket updated successfully!";
                 }
                 else
                 {
-                    ShowError("Ticket not found");
+                    Session["ErrorMessage"] = "Ticket not found";
                 }
-            }
-            catch (OracleException ex)
-            {
-                if (ex.Number == 1)
-                    ShowError("A ticket with these details already exists");
-                else
-                    ShowError("Database error: " + ex.Message);
+
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
@@ -475,80 +390,46 @@ namespace KumariCinema.BasicForms
             {
                 int ticketId = Convert.ToInt32(hfDeleteTicketId.Value);
 
-                // Get show info for seat update
-                string showQuery = @"
-                    SELECT SHOW_ID, PAYMENT_STATUS 
-                    FROM TICKET_INFO 
-                    WHERE TICKET_ID = :ticketId";
+                DataTable dt = DatabaseHelper.ExecuteQuery(@"
+                    SELECT ti.PAYMENT_STATUS, tm.SHOW_ID
+                    FROM TICKET_INFO ti
+                    JOIN TICKET_MAPPING tm ON ti.TICKET_ID = tm.TICKET_ID
+                    WHERE ti.TICKET_ID = :ticketId",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("ticketId", ticketId) });
 
-                OracleParameter[] showParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("ticketId", ticketId)
-                };
-
-                DataTable dt = DatabaseHelper.ExecuteQuery(showQuery, showParams);
-                int showId = Convert.ToInt32(dt.Rows[0]["SHOW_ID"]);
                 string paymentStatus = dt.Rows[0]["PAYMENT_STATUS"].ToString();
+                int showId = Convert.ToInt32(dt.Rows[0]["SHOW_ID"]);
 
-                // Delete from TICKET_MAPPING first
-                string deleteMappingQuery = "DELETE FROM TICKET_MAPPING WHERE TICKET_ID = :id";
-                OracleParameter[] deleteMappingParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("id", ticketId)
-                };
-                DatabaseHelper.ExecuteNonQuery(deleteMappingQuery, deleteMappingParams);
+                DatabaseHelper.ExecuteNonQuery("DELETE FROM TICKET_MAPPING WHERE TICKET_ID = :id",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("id", ticketId) });
 
-                // Then delete from TICKET_INFO
-                string deleteQuery = "DELETE FROM TICKET_INFO WHERE TICKET_ID = :id";
-                OracleParameter[] deleteParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("id", ticketId)
-                };
-
-                int rows = DatabaseHelper.ExecuteNonQuery(deleteQuery, deleteParams);
+                int rows = DatabaseHelper.ExecuteNonQuery("DELETE FROM TICKET_INFO WHERE TICKET_ID = :id",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("id", ticketId) });
 
                 if (rows > 0)
                 {
-                    // If ticket was paid, increase available seats
                     if (paymentStatus == "Paid")
-                    {
-                        string updateSeatsQuery = @"
-                            UPDATE SHOW_TIME 
-                            SET AVAILABLE_SEATS = AVAILABLE_SEATS + 1
-                            WHERE SHOW_ID = :showId";
+                        DatabaseHelper.ExecuteNonQuery(
+                            "UPDATE SHOW_TIME SET AVAILABLE_SEATS = AVAILABLE_SEATS + 1 WHERE SHOW_ID = :showId",
+                            new OracleParameter[] { DatabaseHelper.CreateParameter("showId", showId) });
 
-                        OracleParameter[] updateParams = new OracleParameter[]
-                        {
-                            DatabaseHelper.CreateParameter("showId", showId)
-                        };
-                        DatabaseHelper.ExecuteNonQuery(updateSeatsQuery, updateParams);
-                    }
-
-                    ShowSuccess("Ticket deleted successfully!");
-                    LoadTickets();
-
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeDeleteModal",
-                        "document.getElementById('deleteModal').style.display='none';", true);
+                    Session["SuccessMessage"] = "Ticket deleted successfully!";
                 }
-            }
-            catch (OracleException ex)
-            {
-                if (ex.Number == 2292)
-                    ShowError("Cannot delete: This ticket has related records");
-                else
-                    ShowError("Database error: " + ex.Message);
+
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
         private int GetNextTicketId()
         {
-            string query = "SELECT NVL(MAX(TICKET_ID), 0) + 1 FROM TICKET_INFO";
-            object result = DatabaseHelper.ExecuteScalar(query);
-            return Convert.ToInt32(result);
+            return Convert.ToInt32(DatabaseHelper.ExecuteScalar("SELECT NVL(MAX(TICKET_ID), 0) + 1 FROM TICKET_INFO"));
         }
 
         private void ShowError(string message)
@@ -563,19 +444,6 @@ namespace KumariCinema.BasicForms
             pnlSuccess.Visible = true;
             pnlError.Visible = false;
             lblSuccessMessage.Text = message;
-        }
-
-        private void ClearForm()
-        {
-            hfTicketId.Value = "";
-            ddlUser.SelectedIndex = 0;
-            ddlShowtime.SelectedIndex = 0;
-            txtSeatNumber.Text = "";
-            ddlChannel.SelectedIndex = 0;
-            ddlTicketStatus.SelectedIndex = 0;
-            ddlPaymentStatus.SelectedIndex = 0;
-            txtFinalPrice.Text = "";
-            ddlPaymentMethod.SelectedIndex = 0;
         }
     }
 }

@@ -24,6 +24,15 @@ namespace KumariCinema.BasicForms
         protected global::System.Web.UI.ScriptManager ScriptManager1;
 
         /// <summary>
+        /// lblTotalTickets control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblTotalTickets;
+
+        /// <summary>
         /// pnlError control.
         /// </summary>
         /// <remarks>
@@ -58,15 +67,6 @@ namespace KumariCinema.BasicForms
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblSuccessMessage;
-
-        /// <summary>
-        /// lblTotalTickets control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblTotalTickets;
 
         /// <summary>
         /// rptTickets control.
@@ -105,13 +105,13 @@ namespace KumariCinema.BasicForms
         protected global::System.Web.UI.WebControls.HiddenField hfTicketId;
 
         /// <summary>
-        /// ddlUser control.
+        /// txtUsername control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlUser;
+        protected global::System.Web.UI.WebControls.TextBox txtUsername;
 
         /// <summary>
         /// ddlShowtime control.
