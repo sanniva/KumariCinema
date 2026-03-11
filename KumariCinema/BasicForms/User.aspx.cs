@@ -13,6 +13,17 @@ namespace KumariCinema.BasicForms
             if (!IsPostBack)
             {
                 LoadUsers();
+
+                if (Session["SuccessMessage"] != null)
+                {
+                    ShowSuccess(Session["SuccessMessage"].ToString());
+                    Session.Remove("SuccessMessage");
+                }
+                else if (Session["ErrorMessage"] != null)
+                {
+                    ShowError(Session["ErrorMessage"].ToString());
+                    Session.Remove("ErrorMessage");
+                }
             }
         }
 
@@ -45,34 +56,21 @@ namespace KumariCinema.BasicForms
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtUsername.Text))
-            {
-                ShowError("Username is required");
-                return;
-            }
+            { ShowError("Username is required"); return; }
 
             if (string.IsNullOrWhiteSpace(txtEmail.Text))
-            {
-                ShowError("Email is required");
-                return;
-            }
+            { ShowError("Email is required"); return; }
 
             if (string.IsNullOrWhiteSpace(txtPhone.Text))
-            {
-                ShowError("Phone number is required");
-                return;
-            }
+            { ShowError("Phone number is required"); return; }
 
             try
             {
                 string userId = hfUserId.Value;
                 if (string.IsNullOrEmpty(userId))
-                {
                     InsertUser();
-                }
                 else
-                {
                     UpdateUser(Convert.ToInt32(userId));
-                }
             }
             catch (Exception ex)
             {
@@ -86,33 +84,32 @@ namespace KumariCinema.BasicForms
             {
                 int newId = GetNextUserId();
                 string query = @"INSERT INTO USERS (USER_ID, USERNAME, EMAIL, PHONE_NUMBER, ADDRESS) 
-                               VALUES (:id, :username, :email, :phone, :address)";
+                                 VALUES (:id, :username, :email, :phone, :address)";
 
                 OracleParameter[] parameters = new OracleParameter[]
                 {
-                    DatabaseHelper.CreateParameter("id", newId),
+                    DatabaseHelper.CreateParameter("id",       newId),
                     DatabaseHelper.CreateParameter("username", txtUsername.Text.Trim()),
-                    DatabaseHelper.CreateParameter("email", txtEmail.Text.Trim()),
-                    DatabaseHelper.CreateParameter("phone", txtPhone.Text.Trim()),
-                    DatabaseHelper.CreateParameter("address", string.IsNullOrEmpty(txtAddress.Text) ? (object)DBNull.Value : txtAddress.Text.Trim())
+                    DatabaseHelper.CreateParameter("email",    txtEmail.Text.Trim()),
+                    DatabaseHelper.CreateParameter("phone",    txtPhone.Text.Trim()),
+                    DatabaseHelper.CreateParameter("address",  string.IsNullOrEmpty(txtAddress.Text)
+                                                               ? (object)DBNull.Value
+                                                               : txtAddress.Text.Trim())
                 };
 
                 int result = DatabaseHelper.ExecuteNonQuery(query, parameters);
 
                 if (result > 0)
                 {
-                    ShowSuccess("User added successfully!");
-                    LoadUsers();
-                    ClearForm();
-
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeModal",
-                        "document.getElementById('userModal').style.display='none';", true);
+                    Session["SuccessMessage"] = "User added successfully!";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                 }
             }
             catch (OracleException ex)
             {
                 if (ex.Number == 1)
-                    ShowError("A user with this email already exists");
+                    ShowError("A user with this username, email or phone already exists");
                 else
                     ShowError("Database error: " + ex.Message);
             }
@@ -127,31 +124,30 @@ namespace KumariCinema.BasicForms
             try
             {
                 string query = @"UPDATE USERS SET 
-                               USERNAME = :username, 
-                               EMAIL = :email, 
-                               PHONE_NUMBER = :phone, 
-                               ADDRESS = :address 
-                               WHERE USER_ID = :id";
+                                 USERNAME     = :username, 
+                                 EMAIL        = :email, 
+                                 PHONE_NUMBER = :phone, 
+                                 ADDRESS      = :address 
+                                 WHERE USER_ID = :id";
 
                 OracleParameter[] parameters = new OracleParameter[]
                 {
-                    DatabaseHelper.CreateParameter("id", userId),
                     DatabaseHelper.CreateParameter("username", txtUsername.Text.Trim()),
-                    DatabaseHelper.CreateParameter("email", txtEmail.Text.Trim()),
-                    DatabaseHelper.CreateParameter("phone", txtPhone.Text.Trim()),
-                    DatabaseHelper.CreateParameter("address", string.IsNullOrEmpty(txtAddress.Text) ? (object)DBNull.Value : txtAddress.Text.Trim())
+                    DatabaseHelper.CreateParameter("email",    txtEmail.Text.Trim()),
+                    DatabaseHelper.CreateParameter("phone",    txtPhone.Text.Trim()),
+                    DatabaseHelper.CreateParameter("address",  string.IsNullOrEmpty(txtAddress.Text)
+                                                               ? (object)DBNull.Value
+                                                               : txtAddress.Text.Trim()),
+                    DatabaseHelper.CreateParameter("id",       userId)
                 };
 
                 int result = DatabaseHelper.ExecuteNonQuery(query, parameters);
 
                 if (result > 0)
                 {
-                    ShowSuccess("User updated successfully!");
-                    LoadUsers();
-                    ClearForm();
-
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeModal",
-                        "document.getElementById('userModal').style.display='none';", true);
+                    Session["SuccessMessage"] = "User updated successfully!";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                 }
                 else
                 {
@@ -161,7 +157,7 @@ namespace KumariCinema.BasicForms
             catch (OracleException ex)
             {
                 if (ex.Number == 1)
-                    ShowError("A user with this email already exists");
+                    ShowError("A user with this username, email or phone already exists");
                 else
                     ShowError("Database error: " + ex.Message);
             }
@@ -177,58 +173,64 @@ namespace KumariCinema.BasicForms
             {
                 int userId = Convert.ToInt32(hfDeleteUserId.Value);
 
-                // Check if user has tickets
-                string checkQuery = "SELECT COUNT(*) FROM TICKETS WHERE USER_ID = :id";
-                OracleParameter[] checkParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("id", userId)
-                };
-
-                object result = DatabaseHelper.ExecuteScalar(checkQuery, checkParams);
-                int ticketCount = Convert.ToInt32(result);
+                // Check if user has any tickets — correct table is TICKET_MAPPING
+                int ticketCount = Convert.ToInt32(DatabaseHelper.ExecuteScalar(
+                    "SELECT COUNT(*) FROM TICKET_MAPPING WHERE USER_ID = :id",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("id", userId) }));
 
                 if (ticketCount > 0)
                 {
-                    ShowError("Cannot delete: User has existing ticket bookings");
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeDeleteModal",
-                        "document.getElementById('deleteModal').style.display='none';", true);
+                    Session["ErrorMessage"] = "Cannot delete: This user has " + ticketCount + " existing ticket booking(s)";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
-                string deleteQuery = "DELETE FROM USERS WHERE USER_ID = :id";
-                OracleParameter[] deleteParams = new OracleParameter[]
-                {
-                    DatabaseHelper.CreateParameter("id", userId)
-                };
+                // Also check Show_Time_Mapping
+                int showCount = Convert.ToInt32(DatabaseHelper.ExecuteScalar(
+                    "SELECT COUNT(*) FROM SHOW_TIME_MAPPING WHERE USER_ID = :id",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("id", userId) }));
 
-                int rows = DatabaseHelper.ExecuteNonQuery(deleteQuery, deleteParams);
+                if (showCount > 0)
+                {
+                    Session["ErrorMessage"] = "Cannot delete: This user is linked to " + showCount + " showtime(s)";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
+
+                int rows = DatabaseHelper.ExecuteNonQuery(
+                    "DELETE FROM USERS WHERE USER_ID = :id",
+                    new OracleParameter[] { DatabaseHelper.CreateParameter("id", userId) });
 
                 if (rows > 0)
                 {
-                    ShowSuccess("User deleted successfully!");
-                    LoadUsers();
-                    ScriptManager.RegisterStartupScript(this, GetType(), "closeDeleteModal",
-                        "document.getElementById('deleteModal').style.display='none';", true);
+                    Session["SuccessMessage"] = "User deleted successfully!";
+                    Response.Redirect(Request.RawUrl, false);
+                    Context.ApplicationInstance.CompleteRequest();
                 }
             }
             catch (OracleException ex)
             {
                 if (ex.Number == 2292)
-                    ShowError("Cannot delete: This user has existing ticket bookings");
+                    Session["ErrorMessage"] = "Cannot delete: This user has related records in the system";
                 else
-                    ShowError("Database error: " + ex.Message);
+                    Session["ErrorMessage"] = "Database error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                ShowError("Error: " + ex.Message);
+                Session["ErrorMessage"] = "Error: " + ex.Message;
+                Response.Redirect(Request.RawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
         }
 
         private int GetNextUserId()
         {
-            string query = "SELECT NVL(MAX(USER_ID), 0) + 1 FROM USERS";
-            object result = DatabaseHelper.ExecuteScalar(query);
-            return Convert.ToInt32(result);
+            return Convert.ToInt32(DatabaseHelper.ExecuteScalar(
+                "SELECT NVL(MAX(USER_ID), 0) + 1 FROM USERS"));
         }
 
         private void ShowError(string message)
