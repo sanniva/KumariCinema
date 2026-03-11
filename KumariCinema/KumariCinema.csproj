@@ -144,7 +144,9 @@
     <Content Include="BasicForms\Theater.aspx" />
     <Content Include="BasicForms\Ticket.aspx" />
     <Content Include="BasicForms\User.aspx" />
-    <Content Include="Complex Form\UserTicket.aspx" />
+    <Content Include="ComplexForms\MovieOccupancy.aspx" />
+    <Content Include="ComplexForms\TheaterCityHallMovie.aspx" />
+    <Content Include="ComplexForms\UserTicket.aspx" />
     <Content Include="Contact.aspx" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
@@ -165,6 +167,20 @@
     <Content Include="Content\Site.css" />
     <Content Include="Default.aspx" />
     <Content Include="favicon.ico" />
+    <Compile Include="ComplexForms\MovieOccupancy.aspx.cs">
+      <DependentUpon>MovieOccupancy.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ComplexForms\MovieOccupancy.aspx.designer.cs">
+      <DependentUpon>MovieOccupancy.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ComplexForms\TheaterCityHallMovie.aspx.cs">
+      <DependentUpon>TheaterCityHallMovie.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ComplexForms\TheaterCityHallMovie.aspx.designer.cs">
+      <DependentUpon>TheaterCityHallMovie.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Default.aspx.designer.cs">
       <DependentUpon>Default.aspx</DependentUpon>
     </Compile>
@@ -273,11 +289,11 @@
     <Compile Include="BasicForms\Ticket.aspx.designer.cs">
       <DependentUpon>Ticket.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Complex Form\UserTicket.aspx.cs">
+    <Compile Include="ComplexForms\UserTicket.aspx.cs">
       <DependentUpon>UserTicket.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Complex Form\UserTicket.aspx.designer.cs">
+    <Compile Include="ComplexForms\UserTicket.aspx.designer.cs">
       <DependentUpon>UserTicket.aspx</DependentUpon>
     </Compile>
     <Compile Include="Helpers\DatabaseHelper.cs" />
