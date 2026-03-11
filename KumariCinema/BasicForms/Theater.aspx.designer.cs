@@ -15,6 +15,15 @@ namespace KumariCinema.BasicForms
     {
 
         /// <summary>
+        /// ScriptManager1 control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.ScriptManager ScriptManager1;
+
+        /// <summary>
         /// lblTotalTheaters control.
         /// </summary>
         /// <remarks>
@@ -22,6 +31,24 @@ namespace KumariCinema.BasicForms
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblTotalTheaters;
+
+        /// <summary>
+        /// txtSearch control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtSearch;
+
+        /// <summary>
+        /// btnClearFilters control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnClearFilters;
 
         /// <summary>
         /// pnlError control.
@@ -42,15 +69,6 @@ namespace KumariCinema.BasicForms
         protected global::System.Web.UI.WebControls.Label lblErrorMessage;
 
         /// <summary>
-        /// pnlOraCode control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlOraCode;
-
-        /// <summary>
         /// pnlSuccess control.
         /// </summary>
         /// <remarks>
@@ -69,6 +87,15 @@ namespace KumariCinema.BasicForms
         protected global::System.Web.UI.WebControls.Label lblSuccessMessage;
 
         /// <summary>
+        /// pnlOraCode control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlOraCode;
+
+        /// <summary>
         /// rptTheaters control.
         /// </summary>
         /// <remarks>
@@ -85,15 +112,6 @@ namespace KumariCinema.BasicForms
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlNoData;
-
-        /// <summary>
-        /// pnlTheaterForm control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlTheaterForm;
 
         /// <summary>
         /// hfTheaterId control.
